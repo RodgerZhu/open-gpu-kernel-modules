@@ -4036,10 +4036,11 @@ bool uvm_hmm_must_use_sysmem(uvm_va_block_t *va_block,
     // remote mapping.
     // TODO: Bug 3660968: add support for file-backed migrations.
     // TODO: Bug 3368756: add support for transparent huge page migrations.
+    // Linux 7.4 dropped VM_SPECIAL and is_vm_hugetlb_page().
     return !vma_is_anonymous(vma) ||
-           (vma->vm_flags & VM_SPECIAL) ||
+           vma_test_any(vma, VMA_IO_BIT, VMA_DONTEXPAND_BIT, VMA_PFNMAP_BIT, VMA_MIXEDMAP_BIT) ||
            vma_is_dax(vma) ||
-           is_vm_hugetlb_page(vma);
+           vma_is_hugetlb(vma);
 }
 
 #endif // UVM_IS_CONFIG_HMM()

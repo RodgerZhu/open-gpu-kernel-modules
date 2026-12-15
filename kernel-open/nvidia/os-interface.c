@@ -3028,7 +3028,9 @@ void* NV_API_CALL os_cgroup_parent(void *cgroup) { return NULL; }
 #if defined(NV_DMEM_CGROUP_PRESENT)
 void* NV_API_CALL os_dmem_cgroup_register_region(const char *name, NvU64 size, NvU64 precharge, void **prechargePool)
 {
-    void *region = dmem_cgroup_register_region(size, name);
+    // Linux 7.4 takes a dmem_cgroup_init and a name format string.
+    void *region = dmem_cgroup_register_region(&(struct dmem_cgroup_init){ .size = size },
+                                               "%s", name);
     if (IS_ERR(region))
     {
         return NULL;
