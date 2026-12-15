@@ -368,7 +368,8 @@ void nv_detect_conf_compute_platform(
 #if defined(NVCPU_AARCH64)
     os_cc_enabled = cc_platform_has(CC_ATTR_MEM_ENCRYPT);
 #else
-    os_cc_enabled = cc_platform_has(CC_ATTR_GUEST_MEM_ENCRYPT);
+    // Report TDX as non-CC so RM takes the GPU CC-off path.
+    os_cc_enabled = NV_FALSE;
 
 #if defined(NV_CC_ATTR_SEV_SNP)
     os_cc_sev_snp_enabled = cc_platform_has(CC_ATTR_GUEST_SEV_SNP);

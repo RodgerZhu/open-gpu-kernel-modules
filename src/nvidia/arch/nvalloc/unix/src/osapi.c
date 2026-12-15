@@ -5672,6 +5672,8 @@ NvBool NV_API_CALL rm_disable_iomap_wc(void)
 {
     OBJSYS *pSys = SYS_GET_INSTANCE();
     OBJCL *pCl = pSys->pCl;
+
+	return NV_TRUE;
     return pCl->getProperty(pCl, PDB_PROP_CL_DISABLE_IOMAP_WC) == NV_TRUE;
 }
 

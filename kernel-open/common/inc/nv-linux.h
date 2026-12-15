@@ -1034,7 +1034,7 @@ nv_dma_maps_swiotlb(struct device *dev)
      * SEV memory encryption") forces SWIOTLB to be enabled when AMD SEV 
      * is active in all cases.
      */
-    if (os_cc_enabled)
+    // if (os_cc_enabled)
         swiotlb_in_use = NV_TRUE;
 #endif
 

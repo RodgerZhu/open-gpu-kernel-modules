@@ -23,6 +23,7 @@
 
 #define  __NO_VERSION__
 
+#include <linux/mm_cc.h>
 #include "os-interface.h"
 #include "nv-linux.h"
 
@@ -230,7 +231,7 @@ NV_STATUS NV_API_CALL os_lock_user_pages(
     long ret;
 
 #if defined(NVCPU_FAMILY_X86) && defined(NV_FOLL_LONGTERM_PRESENT)
-    gup_flags |= FOLL_LONGTERM;
+    gup_flags |= FOLL_LONGTERM | FOLL_LONGTERM_DEC;
 #endif
 
     if (!NV_MAY_SLEEP())
@@ -297,10 +298,26 @@ NV_STATUS NV_API_CALL os_lock_user_pages(
 
     if (pinned < page_count)
     {
+        rmStatus = NV_ERR_INVALID_ADDRESS;
+    }
+    //
+    // Make the pinned pages shared (decrypted) so the device can DMA to
+    // them. This converts the kernel direct map and all user mappings and
+    // preserves the page content.
+    //
+    else if (mm_cc_set_pages_shared(user_pages, pinned, true) != 0)
+    {
+        nv_printf(NV_DBG_ERRORS,
+            "NVRM: %s(): failed to make user pages shared!\n", __FUNCTION__);
+        rmStatus = NV_ERR_INVALID_ADDRESS;
+    }
+
+    if (rmStatus != NV_OK)
+    {
         for (i = 0; i < pinned; i++)
             NV_UNPIN_USER_PAGE(user_pages[i]);
         os_free_mem(user_pages);
-        return NV_ERR_INVALID_ADDRESS;
+        return rmStatus;
     }
 
     *page_array = user_pages;
@@ -317,6 +334,13 @@ NV_STATUS NV_API_CALL os_unlock_user_pages(
     NvBool write = FLD_TEST_DRF(_LOCK_USER_PAGES, _FLAGS, _WRITE, _YES, flags);
     struct page **user_pages = page_array;
     NvU32 i;
+
+    // Make the pages private again while they are still pinned.
+    if (mm_cc_set_pages_shared(user_pages, page_count, false) != 0)
+    {
+        nv_printf(NV_DBG_ERRORS,
+            "NVRM: %s(): failed to make user pages private!\n", __FUNCTION__);
+    }
 
     for (i = 0; i < page_count; i++)
     {

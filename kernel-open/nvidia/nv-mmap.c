@@ -375,8 +375,15 @@ int nv_encode_caching(
             if (NV_ALLOW_WRITE_COMBINING(memory_type))
             {
                 *prot = NV_PGPROT_WRITE_COMBINED(*prot);
-                break;
+
+                *prot = (memory_type == NV_MEMORY_TYPE_FRAMEBUFFER) ?
+                        NV_PGPROT_UNCACHED(*prot) :
+                        NV_PGPROT_UNCACHED_DEVICE(*prot);
             }
+
+            *prot = (memory_type == NV_MEMORY_TYPE_FRAMEBUFFER) ?
+                    NV_PGPROT_UNCACHED(*prot) :
+                    NV_PGPROT_UNCACHED_DEVICE(*prot);
 
             /*
              * If WC support is unavailable, we need to return an error
@@ -387,7 +394,6 @@ int nv_encode_caching(
              * translates to the effective memory type WC if a WC MTRR
              * exists or else UC.
              */
-            return 1;
 #endif
         case NV_MEMORY_CACHED:
             if (!NV_ALLOW_CACHING(memory_type))
@@ -395,6 +401,7 @@ int nv_encode_caching(
                 nv_printf(NV_DBG_ERRORS,
                     "NVRM: VM: memory type %d does not allow caching!\n",
                     memory_type);
+		os_dump_stack();
                 return 1;
             }
             break;

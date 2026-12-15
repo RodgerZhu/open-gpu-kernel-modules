@@ -1178,7 +1178,7 @@ memdescAlloc
                 // SEV is enabled or not
                 //
                 memdescSetFlag(pMemDesc,
-                        MEMDESC_FLAGS_ALLOC_IN_UNPROTECTED_MEMORY, NV_FALSE);
+                        MEMDESC_FLAGS_ALLOC_IN_UNPROTECTED_MEMORY, NV_TRUE);
             }
 
             break;
@@ -1196,6 +1196,9 @@ memdescAlloc
                 pMemDesc->_addressSpace = ADDR_SYSMEM;
                 break;
             }
+
+            memdescSetFlag(pMemDesc,
+                MEMDESC_FLAGS_ALLOC_IN_UNPROTECTED_MEMORY, NV_TRUE);
             // If FB is broken then don't allow the allocation, unless running in L2 cache only mode
             if (pGpu->getProperty(pGpu, PDB_PROP_GPU_BROKEN_FB) &&
                 !gpuIsCacheOnlyModeEnabled(pGpu))

@@ -36,6 +36,7 @@
 #include "gpu/mem_mgr/sysmem_scrub.h"
 
 #include "gpu/mem_sys/kern_mem_sys.h"
+#include "gpu/conf_compute/conf_compute.h"
 
 #include "kernel/gpu/rc/kernel_rc.h"
 
@@ -314,6 +315,19 @@ sysmemConstruct_IMPL
                 memdescSetFlag(pMemDesc, MEMDESC_FLAGS_ALLOC_IN_UNPROTECTED_MEMORY,
                             NV_TRUE);
             }
+
+        {
+            ConfidentialCompute *pCC = GPU_GET_CONF_COMPUTE(pGpu);
+            NvBool bApmEnabled = (pCC != NULL) &&
+                pCC->getProperty(pCC, PDB_PROP_CONFCOMPUTE_APM_FEATURE_ENABLED);
+
+            if ((gpuIsCCFeatureEnabled(pGpu) || bApmEnabled) &&
+                FLD_TEST_DRF(OS32, _ATTR2, _MEMORY_PROTECTION, _UNPROTECTED,
+                             pAllocData->attr2))
+            {
+                memdescSetFlag(pMemDesc, MEMDESC_FLAGS_ALLOC_IN_UNPROTECTED_MEMORY, NV_TRUE);
+            }
+        }
 
         if (FLD_TEST_DRF(OS32, _ATTR2, _FIXED_NUMA_NODE_ID, _YES, pAllocData->attr2))
         {
